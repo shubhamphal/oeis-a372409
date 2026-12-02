@@ -1,0 +1,412 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{array}
+\usepackage[expansion=false]{microtype}
+\usepackage{booktabs}
+\usepackage[margin=1.1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\emergencystretch}{1.5em}
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\leandus}{\textunderscore\allowbreak}
+\newcommand{\leandecl}[2]{{\let\_\leandus\texttt{#1}} (line~#2)}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\cR}{\mathcal{R}}
+\newcommand{\cU}{\mathcal{U}}
+\newcommand{\SL}{\mathrm{SL}}
+\newcommand{\diag}{\mathrm{diag}}
+\newcommand{\inv}{\mathrm{inv}}
+\newcommand{\tr}{\mathsf{T}}
+\newcommand{\leg}[2]{\left(\frac{#1}{#2}\right)}
+\newcommand{\tleg}[2]{\bigl(\tfrac{#1}{#2}\bigr)}
+
+\title[Truncated First-Row-Ones Legendre Determinants]{Truncated First-Row-Ones Legendre Determinants\\and Two Conjectures of Zhi-Wei Sun}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+\date{December 2026}
+
+\subjclass[2020]{Primary 11C20, 15A15; Secondary 11A15, 11R18, 11R29}
+\keywords{Legendre-symbol determinants, Jacobi symbol, cyclotomic fields, Cauchy determinants, quadratic Gauss sums, Dirichlet class number formula, Mordell's congruence, OEIS~A372409, Lean~4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+For each integer $n \ge 2$, let $a(n)$ (OEIS~A372409) be the determinant of the $(n - 1) \times (n - 1)$ matrix obtained from the Jacobi-symbol Toeplitz matrix $[\tleg{i - j}{2n + 1}]_{0 < i, j < n}$ by replacing the first row with~$1$s. For each prime $p > 3$, let $S(p)$ and $T(p)$ be the matrices obtained from the Legendre-symbol Hankel matrices $[\tleg{i + j}{p}]_{1 \le i, j \le (p - 3)/2}$ and $[\tleg{i + j}{p}]_{0 \le i, j \le (p - 3)/2}$, respectively, by replacing the first row with~$1$s, and let $h(-p)$ denote the class number of $\Q(\sqrt{-p})$ when $p \equiv 3 \pmod{4}$. We prove both conjectures posed by Zhi-Wei Sun in OEIS~A372409 (April 2024): for every prime $p = 2n + 1 > 3$, $a(n) = \lfloor(p - 2)/3\rfloor \cdot (-1)^{(p + 3)/4}$ if $p \equiv 1 \pmod{4}$ and $\lfloor(p - 2)/3\rfloor \cdot (-1)^{(h(-p) + 1)/2}$ if $p \equiv 3 \pmod{4}$, while $\det S(p) = 2^{(p - 5)/2} s(p)$ with $s(p) = (-1)^{(p + 3)/4}$ if $p \equiv 1 \pmod{4}$ and $s(p) = (-1)^{(h(-p) - 1)/2}$ if $p \equiv 3 \pmod{4}$. We also establish the universal identity $\det T(p) = -2 \det S(p)$ for all primes $p > 3$ (correcting a missing factor of~$2$ in the relation $\det S(p) = -\det T(p)$ printed in Conjecture~2), giving $\det T(p) = -2^{(p - 3)/2} s(p)$. Our proof builds unified Vandermonde--Cauchy factorizations over $\Q(e^{2\pi i/p})$ of the parent first-row-ones matrices $M_p$ and $M_p^+$ (giving self-contained unified proofs of the evaluations of Wang and Wu, 2022 and 2025) and computes the required inverse columns in closed form via Newton--Laurent rational moments, two-block Cauchy partial fractions, and antipodal column reversal. Every ingredient---including Gauss reduction, Dirichlet's class number formula, the Gauss-sum sign, and Mordell's congruence---is formalized from first principles in Lean~4 over eight Mathlib modules.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+Half-interval Legendre-symbol determinants link classical matrix identities with cyclotomic units, Gauss sums, and quadratic class numbers. Initiated by Chapman~\cite{Chapman2004}---whose ``evil determinant'' conjecture for $\det[\tleg{j - i}{p}]_{1 \le i, j \le (p + 1)/2}$ was resolved by Vsemirnov~\cite{Vsemirnov2012,Vsemirnov2013} via decompositions in $\Q(e^{2\pi i/p})$---the theory was extended by Zhi-Wei Sun~\cite[Conjecture~4.6(i)--(ii)]{Sun2019} to the $(n + 1) \times (n + 1)$ matrices $M_p$ and $M_p^+$ (where $p > 3$ is prime and $n := (p - 1)/2$) obtained from $[\tleg{i - j}{p}]_{0 \le i, j \le n}$ and $[\tleg{i + j}{p}]_{0 \le i, j \le n}$ by replacing the top row $i = 0$ with~$1$s (\leandecl{detMp}{9058}, \leandecl{detMpPlus}{9064}). Define
+\[
+  \delta_p := \begin{cases}
+    (-1)^{(p - 1)/4} & \text{if } p \equiv 1 \pmod{4}, \\
+    (-1)^{(h(-p) - 1)/2} & \text{if } p \equiv 3 \pmod{4},
+  \end{cases}
+\]
+where $h(-p)$ is the number of reduced positive definite binary quadratic forms of discriminant $b^2 - 4ac = -p$ (\leandecl{classNum}{9070}, odd for every prime $p \equiv 3 \pmod{4}$). Sun's conjectures $\det M_p^+ = 2^{(p - 1)/2} \delta_p$ and $\det M_p = \delta_p$ were proved by Wang and Wu in 2022~\cite[Theorem~1.1]{WangWu2022} and 2025~\cite[Theorem~1.1]{WangWu2025}; related bordered and truncated Legendre determinants were investigated in \cite{Liu2026,RenSun2025,Sun2024Survey,SunA372385,WWN2026,YYZ2026}.
+
+On April~29, 2024, Sun introduced OEIS sequence~A372409~\cite{SunA372409}: for $n \ge 2$, let $a(n) := \det A_n$ (\leandecl{a}{9040}), where $A_n$ is the $(n - 1) \times (n - 1)$ matrix obtained from $[\tleg{i - j}{2n + 1}]_{0 < i, j < n}$ (equivalently, $0 \le i, j \le n - 2$) by setting $(A_n)_{0, j} = 1$, so $A_n$ is the leading $(n - 1) \times (n - 1)$ submatrix of $M_p$ when $p = 2n + 1$ is prime. For a prime $p > 3$, also let $S(p)$ (of size $(n - 1) \times (n - 1)$) and $T(p)$ (of size $n \times n$, the leading $n \times n$ submatrix of $M_p^+$) be obtained from $[\tleg{i + j}{p}]_{1 \le i, j \le (p - 3)/2}$ and $[\tleg{i + j}{p}]_{0 \le i, j \le (p - 3)/2}$ by replacing the first row with~$1$s (\leandecl{detS}{9046}, \leandecl{detT}{9052}). After verifying primes $p < 2000$, Sun conjectured closed forms for $a(n)$ (Conjecture~1) and $\det S(p)$ (Conjecture~2) in~\cite{SunA372409}. We resolve both conjectures unconditionally (combined in \leandecl{oeis\_a372409}{9155}) and determine $\det T(p)$.
+
+\begin{theorem}[{Sun's Conjecture~1 \cite{SunA372409}; \leandecl{a\_prime}{9089}}]\label{thm:conj1}
+For every integer $n > 1$ such that $p = 2n + 1$ is prime,
+\[
+  a(n) = -\left\lfloor\frac{p - 2}{3}\right\rfloor \delta_p
+  = \left\lfloor\frac{p - 2}{3}\right\rfloor \cdot \begin{cases}
+    (-1)^{(p + 3)/4} & \text{if } p \equiv 1 \pmod{4}, \\[2pt]
+    (-1)^{(h(-p) + 1)/2} & \text{if } p \equiv 3 \pmod{4}.
+  \end{cases}
+\]
+\end{theorem}
+
+\begin{theorem}[{Sun's Conjecture~2 \cite{SunA372409}; \leandecl{detS\_prime}{9122}}]\label{thm:conj2}
+For every prime $p > 3$,
+\[
+  \det S(p) = -2^{(p - 5)/2} (-1)^{(p - 1)/2} \delta_p
+  = 2^{(p - 5)/2} \cdot \begin{cases}
+    (-1)^{(p + 3)/4} & \text{if } p \equiv 1 \pmod{4}, \\[2pt]
+    (-1)^{(h(-p) - 1)/2} & \text{if } p \equiv 3 \pmod{4}.
+  \end{cases}
+\]
+\end{theorem}
+
+\begin{theorem}[{Exact relation and formula for $\det T(p)$; \leandecl{detT\_eq\_neg\_two\_mul\_detS}{9103}, \leandecl{detT\_prime}{9145}}]\label{thm:detT}
+For every prime $p > 3$,
+\[
+  \det T(p) = -2 \det S(p)
+  = -2^{(p - 3)/2} \cdot \begin{cases}
+    (-1)^{(p + 3)/4} & \text{if } p \equiv 1 \pmod{4}, \\[2pt]
+    (-1)^{(h(-p) - 1)/2} & \text{if } p \equiv 3 \pmod{4}.
+  \end{cases}
+\]
+\end{theorem}
+
+\begin{remark}\label{rem:context}
+(1) Conjecture~2 of~\cite{SunA372409} was printed as $\det S(p) = -\det T(p) = 2^{(p - 5)/2} s(p)$, omitting a factor of~$2$ in the comparison with $\det T(p)$: at $p = 5$, $\det S(5) = 1$ and $\det T(5) = -2$; at $p = 7$ ($h(-7) = 1$), $\det S(7) = 2$ and $\det T(7) = -4$ (Table~\ref{tab:primes}). Theorem~\ref{thm:detT} explains the factor $-2$ from $x^{(1)}_n = 0$ and $x^{(1)}_0 = 1/2$ in $M_p^+ x^{(1)} = e_1$ (Section~\ref{sec:conj2}).
+
+(2) Yang, Yang, and Zhang~\cite{YYZ2026} recently proved Sun's separate conjecture \cite[Conjecture~3.4]{Sun2024Survey} giving $\det[x + \tleg{j - k}{p}]_{0 \le j, k \le (p - 7)/2} = \lfloor(p - 2)/3\rfloor^2 x$ for primes $p \equiv 3 \pmod{4}$ by squaring Pfaffian minors. By contrast, Theorem~\ref{thm:conj1} yields the linear factor $\lfloor(p - 2)/3\rfloor$ together with the quartic and class-number sign $-\delta_p$ uniformly across both $p \equiv 1$ and $p \equiv 3 \pmod{4}$ (for $p \equiv 1 \pmod{4}$, $[\tleg{i - j}{p}]$ is symmetric rather than skew-symmetric), while $S(p)$ and $T(p)$ arise from symmetric Hankel matrices in both classes.
+\end{remark}
+
+To make the paper and the Lean~4 development completely self-contained, we also give unified cyclotomic-Cauchy proofs (without splitting the matrix factorization by $p \bmod 4$) of the two parent evaluations due to Wang and Wu.
+
+\begin{theorem}[{Wang--Wu \cite[Theorem~1.1]{WangWu2022}, \cite[Theorem~1.1]{WangWu2025}; \leandecl{detMp\_prime}{9076}, \leandecl{detMpPlus\_prime}{9083}}]\label{thm:parent}
+For every prime $p > 3$, $\det M_p = \delta_p$ and $\det M_p^+ = 2^{(p - 1)/2} \delta_p = 2^{(p - 1)/2} \det M_p$.
+\end{theorem}
+
+\section{Cyclotomic Units, Gauss Sums, Dirichlet's Formula, and Mordell's Congruence}\label{sec:arith}
+
+Throughout Sections~\ref{sec:arith}--\ref{sec:conj2}, fix a prime $p > 3$, $n := (p - 1)/2 \ge 2$, $\lambda := (-1)^n = \tleg{-1}{p} \in \{\pm 1\}$, $\chi(a) := \tleg{a}{p} \in \{-1, 0, 1\}$, $\zeta := e^{2\pi i/p} \in \C$ (\leandecl{zeta}{46}), and $\pi_1 := 1 - \zeta$.
+
+\subsection{Algebraic units and quadratic Gauss sums}
+Let $\cU \subset \C^\times$ (\leandecl{IsCycUnit}{107}) be the group of algebraic units (elements $z \in \C^\times$ such that both $z$ and $z^{-1}$ are integral over~$\Z$). Clearly $\cU$ is closed under multiplication, inversion, negation, finite products, and square roots: if $z^2 \in \cU$, then both $z$ and $z^{-1}$ satisfy monic quadratic equations over the ring of algebraic integers, so $z \in \cU$ (\leandecl{isCycUnit\_of\_sq}{150}).
+
+\begin{lemma}[{Unit calculus and integer pinning; \leandecl{isCycUnit\_one\_sub\_zeta\_div}{158}, \leandecl{int\_eq\_one\_or\_neg\_one\_of\_isCycUnit}{345}}]\label{lem:units}
+\leavevmode
+\begin{enumerate}
+  \item For every $a \in \Z$ with $p \nmid a$, both $(1 - \zeta^a)/\pi_1$ and $1 + \zeta^a$ lie in $\cU$ \textup{(}\leandecl{isCycUnit\_one\_add\_zeta}{241}\textup{)}, and $p/\pi_1^{p - 1} \in \cU$ \textup{(}\leandecl{isCycUnit\_p\_div\_one\_sub\_zeta\_pow}{440}\textup{)}.
+  \item Every $m \in \Z \cap \cU$ satisfies $m \in \{1, -1\}$, and if $m \in \Z$ satisfies $m / 2^n \in \cU$ then $m = \pm 2^n$ \textup{(}\leandecl{int\_eq\_pow\_two\_or\_neg\_of\_isCycUnit}{351}\textup{)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Choosing $r, s \in \{1, \dots, p - 1\}$ with $a \equiv r \pmod{p}$ and $r s \equiv 1 \pmod{p}$, both $(1 - \zeta^a)/\pi_1 = \sum_{j = 0}^{r - 1} \zeta^j$ and its inverse $\sum_{j = 0}^{s - 1} \zeta^{rj}$ lie in $\Z[\zeta]$ and are therefore integral over~$\Z$. As $p$ is odd, $p \nmid 2a$, so $1 + \zeta^a = \frac{(1 - \zeta^{2a})/\pi_1}{(1 - \zeta^a)/\pi_1} \in \cU$; evaluating $\sum_{j = 0}^{p - 1} X^j = \prod_{a = 1}^{p - 1} (X - \zeta^a)$ (\leandecl{prod\_X\_sub\_zeta\_pow}{367}) at $X = 1$ gives $p/\pi_1^{p - 1} = \prod_{a = 1}^{p - 1} ((1 - \zeta^a)/\pi_1) \in \cU$.
+
+(2) If $u, v \in \Z$ with $v \ne 0$ and $u/v$ satisfies a monic equation of degree $d$ over~$\Z$, clearing $v^d$ implies $v \mid u$ (\leandecl{int\_dvd\_of\_isIntegral\_div}{277}). Applying this to $m^{-1} = 1/m$ gives $m = \pm 1$; applying it to $m/2^n$ and $2^n/m$ gives $m \mid 2^n$ and $2^n \mid m$, hence $m = \pm 2^n$.
+\end{proof}
+
+Define the quadratic Gauss sum $\tau := \sum_{a = 1}^{p - 1} \chi(a) \zeta^a$ (\leandecl{tau}{679}) and $\tau_2 := \chi(2) \tau$. By reindexing modulo~$p$ and $\sum_{a = 1}^{p - 1} \chi(a) = 0$, we have $\sum_{a = 1}^{p - 1} \chi(a) \zeta^{ab} = \chi(b) \tau$ for all $b \in \Z$ (\leandecl{gauss\_shift}{682}) and $\tau^2 = \tau_2^2 = \lambda p$ (\leandecl{tau\_sq}{765}; cf.~\cite[Chapter~6]{IrelandRosen1990}). Since $(\tau/\pi_1^n)^2 = \lambda (p/\pi_1^{p - 1}) \in \cU$, we have $\tau/\pi_1^n, \tau_2/\pi_1^n \in \cU$ (\leandecl{isCycUnit\_tau\_div}{826}). Moreover, for $p \equiv 3 \pmod{4}$, $\tau = i\sqrt{p}$ (\leandecl{tau\_eq\_I\_mul\_sqrt}{922}): comparing the sign of $\prod_{r = 1}^n (\zeta^{2r - 1} - \zeta^{-(2r - 1)}) = (2i)^n \prod_{r = 1}^n \sin(2\pi(2r - 1)/p)$ with $\tau$ modulo $\pi_1^{n + 1}$ (using $\sum_{a = 1}^{p - 1} a^k \chi(a) \equiv 0 \pmod{p}$ for $k < n$ and Euler's criterion at $k = n$; \leandecl{zmod\_sum\_poly\_mul\_pow}{890}) fixes the positive imaginary sign because exactly $(p + 1)/4$ odd integers in $[1, p - 2]$ exceed $p/2$.
+
+\subsection{Dirichlet's class number formula and Mordell's congruence}
+For prime $p \equiv 3 \pmod{4}$ with $p > 3$, let $\cR_p$ (\leandecl{reducedForms}{1548}) be the set of triples $(a, b, c) \in \Z^3$ with $a, c \ge 1$, $b^2 - 4ac = -p$, $|b| \le a \le c$, and $(|b| = a \text{ or } a = c \Rightarrow b \ge 0)$. Since $3a^2 \le 4ac - b^2 = p$ and $4c \le p + a^2$, $\cR_p \subseteq [1, p] \times [-p, p] \times [1, p]$, so $h(-p) := |\cR_p|$ matches \leandecl{classNum}{9070}.
+
+\begin{proposition}[{Dirichlet \cite{Dirichlet1839}; \leandecl{dirichlet\_class\_number}{3859}, \leandecl{two\_sub\_jacobiTwo\_mul\_classNum}{4077}}]\label{prop:dirichlet}
+For every prime $p \equiv 3 \pmod{4}$ with $p > 3$,
+\[
+  h(-p) = -\frac{1}{p} \sum_{a = 1}^{p - 1} a \leg{a}{p}
+  = \frac{1}{2 - \tleg{2}{p}} \sum_{r = 1}^{(p - 1)/2} \leg{r}{p},
+\]
+and $h(-p)$ is an odd positive integer \textup{(}\leandecl{classNum\_pos}{4368}, \leandecl{classNum\_odd}{4378}\textup{)}.
+\end{proposition}
+
+\begin{proof}
+Under the right $\SL_2(\Z)$-action on positive definite forms of discriminant $-p$, standard Gauss reduction brings every form to a unique element of $\cR_p$ (\leandecl{exists\_reduced\_qact}{1667}, \leandecl{reduced\_qact\_unique}{1867}), with stabilizer $\{\pm I\}$ of order~$2$ (since $p > 3$ excludes discriminants $-3a^2$ and $-4a^2$). For $m \ge 1$ with $p \nmid m$, counting primitive representations across $\cR_p$ and summing over square divisors via the Chinese remainder theorem and Hensel lifting gives $\sum_{Q \in \cR_p} |\{(x, y) \in \Z^2 : Q(x, y) = m\}| = 2 R_p(m)$, where $R_p(m) := \sum_{d \mid m} \chi(d)$. Evaluating $\lim_{N \to \infty} N^{-1} \sum_{1 \le m \le N,\, p \nmid m} R_p(m)$ geometrically by ellipse lattice-point Riemann sums (\leandecl{riemann\_sum\_sqrt\_one\_sub\_sq}{3105}, removing the fraction $1/p$ of pairs with $p \mid Q(x, y)$) yields $\frac{\pi}{\sqrt{p}}(1 - \frac{1}{p}) h(-p)$; evaluating it analytically gives $(1 - \frac{1}{p}) \sum_{d = 1}^\infty \chi(d)/d = -\frac{\pi}{p\sqrt{p}}(1 - \frac{1}{p}) \sum_{a = 1}^{p - 1} a \chi(a)$ upon substituting $\chi(d) = \tau^{-1} \sum_{a = 1}^{p - 1} \chi(a) e^{2\pi i a d/p}$ with $\tau = i\sqrt{p}$ and $\sum_{d = 1}^\infty \sin(2\pi a d/p)/d = \frac{\pi}{2}(1 - \frac{2a}{p})$ ($1 \le a \le p - 1$). Equating the two limits proves the first formula. Permuting $a \mapsto 2a \bmod p$ (equal to $2r$ for $r \le n$ and $2r - p$ for $r > n$) yields $\sum_{a = 1}^{p - 1} a \chi(a) = 2\chi(2) \sum_{a = 1}^{p - 1} a \chi(a) + p \chi(2) \sum_{r = 1}^n \chi(r)$, proving the second formula; as $2 - \chi(2) \in \{1, 3\}$ and $\sum_{r = 1}^n \chi(r) \equiv n \equiv 1 \pmod{2}$, $h(-p)$ is odd, and $(1, 1, (p + 1)/4) \in \cR_p$ gives $h(-p) \ge 1$.
+\end{proof}
+
+\begin{proposition}[{Mordell \cite{Mordell1961} and mod-$p$ determinants; \leandecl{mordell\_congruence}{4195}, \leandecl{mpMat\_det\_mod\_p}{4688}, \leandecl{mppMat\_det\_mod\_p}{4793}}]\label{prop:modp}
+For every prime $p > 3$ with $n = (p - 1)/2$:
+\begin{enumerate}
+  \item if $p \equiv 3 \pmod{4}$, then $n\text{!} \equiv (-1)^{(h(-p) + 1)/2} \pmod{p}$, and for every prime $p > 3$ one has $(-1)^n (n\text{!})^n \equiv \delta_p \pmod{p}$;
+  \item $\det M_p \equiv \delta_p \pmod{p}$ and $\det M_p^+ \equiv 2^n \delta_p \pmod{p}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) When $p \equiv 3 \pmod{4}$ ($n$ odd), Wilson's theorem gives $(n\text{!})^2 \equiv 1 \pmod{p}$, so $n\text{!} \equiv (n\text{!})^n \equiv \prod_{r = 1}^n \chi(r) = (-1)^{|Q_-|} \pmod{p}$, where $Q_- = \{1 \le r \le n : \chi(r) = -1\}$. By Proposition~\ref{prop:dirichlet}, $2|Q_-| = n - (2 - \chi(2)) h(-p)$; using $\chi(2) = 1$ for $p \equiv 7 \pmod{8}$ ($n \equiv 3 \pmod{4}$) and $\chi(2) = -1$ for $p \equiv 3 \pmod{8}$ ($n \equiv 1 \pmod{4}$) (\leandecl{jacobiSym\_two\_prime}{502}) with $h(-p)$ odd gives $2|Q_-| \equiv h(-p) + 1 \pmod{4}$ in both cases, so $n\text{!} \equiv (-1)^{(h(-p) + 1)/2} = -\delta_p \pmod{p}$ and $(-1)^n (n\text{!})^n \equiv \delta_p \pmod{p}$. When $p \equiv 1 \pmod{4}$ ($n = 2k$ even), Wilson's theorem gives $(n\text{!})^2 \equiv -1 \pmod{p}$, so $(-1)^n (n\text{!})^n \equiv (-1)^k = \delta_p \pmod{p}$.
+
+(2) For any commutative ring $R$ and $s \in R$, let $A(s) \in M_{n + 1}(R)$ have $A(s)_{0, j} = 1$ and $A(s)_{i, j} = (i + s j)^n$ for $1 \le i \le n$. Factoring $A(s) = L W$ via the binomial theorem with $L_{0, k} = \delta_{k, 0}$, $L_{i, k} = \binom{n}{k} i^{n - k}$ ($i \ge 1$), and $W_{k, j} = (s j)^k$ reduces both factors to Vandermonde determinants with $\bigl(\prod_{k = 1}^n \binom{n}{k}\bigr)\bigl(\prod_{t = 1}^{n - 1} t\text{!}\bigr)\bigl(\prod_{t = 1}^n t\text{!}\bigr) = (n\text{!})^n$, giving $\det A(s) = (-1)^{n(n - 1)/2} s^{n(n + 1)/2} (n\text{!})^n$ (\leandecl{det\_firstRowOnes\_pow}{4489}). Reducing $M_p$ and $M_p^+$ modulo~$p$ by Euler's criterion $\chi(a) \equiv a^n \pmod{p}$ (\leandecl{jacobiSym\_euler}{544}) specializes to $s = -1$ (where $(-1)^{n(n - 1)/2 + n(n + 1)/2} = (-1)^n$) and $s = 1$ (where $2^n \equiv \chi(2) = (-1)^{n(n + 1)/2} \pmod{p}$ and $(-1)^{n(n - 1)/2} = (-1)^{n(n + 1)/2} (-1)^n$), yielding~(2) from~(1).
+\end{proof}
+
+\section{Unified Vandermonde--Cauchy Factorizations and Theorem~\ref{thm:parent}}\label{sec:factor}
+
+\subsection{Lagrange inverse, partial fractions, and cyclotomic nodes}
+For pairwise distinct $u_0, \dots, u_n \in \C$, put $d_k := \prod_{t \ne k} (u_k - u_t)^{-1}$, $D := \diag(d_0, \dots, d_n)$ (\leandecl{lagDiag}{4836}), $V := [u_i^j]_{0 \le i, j \le n}$, and let $L^{\inv} \in M_{n + 1}(\C)$ (\leandecl{lagInvMat}{4842}) have $(k, j)$-entry $[X^j] \prod_{t \ne k} (X - u_t)$, so $L^{\inv} D V^\tr = D V^\tr L^{\inv} = I_{n + 1}$ (\leandecl{lagInvMat\_mul\_vandermonde\_diag}{4871}), with entries $L^{\inv}_{k, n} = 1$, $L^{\inv}_{k, n - 1} = u_k - \sum_{t = 0}^n u_t$ ($n \ge 1$), and $L^{\inv}_{k, 0} = (-1)^n u_k^{-1} \prod_{t = 0}^n u_t$ ($u_k \ne 0$; \leandecl{lagInvMat\_last}{4930}, \leandecl{lagInvMat\_penult}{4937}, \leandecl{lagInvMat\_zero}{4947}). For any $a_1, \dots, a_m \in \C$ and pairwise distinct $b_1, \dots, b_m \in \C$ with $R_s := \bigl(\prod_{r = 1}^m (b_s - a_r)\bigr) \prod_{t \ne s} (b_s - b_t)^{-1}$, Lagrange interpolation (\leandecl{partial\_fraction\_monic}{5026}) and Cauchy's determinant (\leandecl{det\_cauchy}{5131}) give
+\begin{gather}
+  \frac{\prod_{r = 1}^m (T - a_r)}{\prod_{s = 1}^m (T - b_s)} = 1 + \sum_{s = 1}^m \frac{R_s}{T - b_s},
+  \qquad
+  \sum_{s = 1}^m R_s = \sum_{s = 1}^m b_s - \sum_{r = 1}^m a_r, \label{eq:pfrac} \\
+  \det\left[\frac{1}{a_r - b_s}\right]_{1 \le r, s \le m}
+  = \frac{\prod_{1 \le r < r' \le m} (a_{r'} - a_r) \prod_{1 \le s < s' \le m} (b_s - b_{s'})}{\prod_{r = 1}^m \prod_{s = 1}^m (a_r - b_s)}. \label{eq:cauchy}
+\end{gather}
+
+Specialize to $u_k := \zeta^{2k}$ and $\bar{u}_k := \zeta^{-2k}$ ($0 \le k \le n$), with symmetric Vandermonde matrices $V = V^\tr$, $\bar{V} = \bar{V}^\tr$, weights $d_k, \bar{d}_k$, and signed half-nodes $x_r := \chi(r) \zeta^r$ ($1 \le r \le n$). Then $u_0 = \bar{u}_0 = 1$, $\bar{u}_l \ne u_k$ for $(k, l) \ne (0, 0)$, $x_r^2 = u_r$, and $1 + \lambda x_r x_s \ne 0$ for all $1 \le r, s \le n$ (since $\zeta^{2(r + s)} \ne 1$ for $2 \le r + s \le p - 1$).
+
+\begin{lemma}[{Derivative reciprocity; \leandecl{prod\_bar\_sub\_nodes\_div\_dR}{5917}, \leandecl{prod\_bar\_sub\_nodes\_div\_dL}{6125}}]\label{lem:recip}
+With $g(T) := \prod_{k = 0}^n (T - u_k)$ and $\bar{g}(T) := \prod_{k = 0}^n (T - \bar{u}_k)$, every $1 \le m \le n$ satisfies
+\[
+  g(\bar{u}_m) = p(1 - u_m)\bar{d}_m = \lambda p \zeta^{n(n + 1)} \chi(m) \frac{\bar{u}_m - 1}{x_m} d_m,
+  \qquad
+  \bar{g}(u_m) = p(1 - \bar{u}_m) d_m.
+\]
+\end{lemma}
+
+\begin{proof}
+Since $\{u_1, \dots, u_n, \bar{u}_1, \dots, \bar{u}_n\} = \{\zeta^a : 1 \le a \le p - 1\}$, differentiating $X^p - 1$ at $X = \bar{u}_m$ yields $\bigl(\prod_{k = 1}^n (\bar{u}_m - u_k)\bigr)\bigl(\prod_{1 \le k \le n,\, k \ne m} (\bar{u}_m - \bar{u}_k)\bigr) = p \bar{u}_m^{p - 1}/(\bar{u}_m - 1) = p u_m/(\bar{u}_m - 1)$; multiplying by $(\bar{u}_m - 1)^2$ gives $g(\bar{u}_m) \bar{d}_m^{-1} = p(1 - u_m)$, and swapping $\zeta \leftrightarrow \zeta^{-1}$ gives $\bar{g}(u_m) d_m^{-1} = p(1 - \bar{u}_m)$. Finally, taking the product of $u_m - u_k = -\zeta^{2m + 2k}(\bar{u}_m - \bar{u}_k)$ over $k \ne m$ and using $\sum_{k \ne m} (2m + 2k) = m p + n(n + 1) - 3m$ yields $d_m^{-1} = \lambda \zeta^{n(n + 1) - 3m} \bar{d}_m^{-1}$, whence $g(\bar{u}_m) d_m^{-1} = \lambda p \zeta^{n(n + 1)} \chi(m) x_m^{-1}(\bar{u}_m - 1)$ as $\zeta^{-m} = \chi(m) x_m^{-1}$.
+\end{proof}
+
+\subsection{Unified Toeplitz and Hankel factorizations and elimination of row zero}
+Define $U, U^+ \in M_{n + 1}(\C)$ (indexed by $0 \le r, s \le n$) by $U_{0, 0} = U^+_{0, 0} = 0$ and
+\begin{gather*}
+  U_{0, s} := \lambda x_s^{-1}, \qquad U_{r, 0} := x_r^{-1}, \qquad
+  U_{r, s} := \frac{x_r^{-1} + \lambda x_s^{-1}}{1 + \lambda x_r x_s} \quad (1 \le r, s \le n), \\
+  U^+_{k, l} := \frac{\lambda \chi(l)(u_l - 1) - \chi(k)(\bar{u}_k - 1)}{\bar{u}_l - u_k} \quad \bigl((k, l) \ne (0, 0)\bigr).
+\end{gather*}
+
+\begin{theorem}[{\leandecl{toeplitz\_factorization}{6305}, \leandecl{hankel\_factorization}{6604}}]\label{thm:factor}
+Set $\alpha_1 := \tau_2 \zeta^{n(n + 1)}$ and $\beta := -\lambda \tau_2$. Then
+\[
+  \left[\leg{i - j}{p}\right]_{0 \le i, j \le n} = \alpha_1\, V D\, U\, D V^\tr,
+  \qquad
+  \left[\leg{i + j}{p}\right]_{0 \le i, j \le n} = \beta\, V D\, U^+\, \bar{D} \bar{V}^\tr,
+\]
+and for all $1 \le r, s \le n$ and $1 \le k, l \le n$ their row-subtracted kernels satisfy
+\begin{equation}\label{eq:kernels}
+  U_{r, s} - u_r^{-1} U_{0, s} = \frac{\lambda(1 - u_r^{-1})}{x_s(1 + \lambda x_r x_s)},
+  \qquad
+  U^+_{k, l} - u_k^{-1} U^+_{0, l} = (\bar{u}_k - 1)\frac{\lambda\chi(l) - \chi(k)}{\bar{u}_l - u_k}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Pairing $a = m$ with $a = p - m$ in $\sum_{a = 1}^{p - 1} \chi(a) \zeta^{2ac} = \chi(c) \tau_2$ yields the half-Gauss formula $\chi(c) = \tau_2^{-1} \sum_{m = 1}^n \chi(m)(\zeta^{2mc} + \lambda \zeta^{-2mc})$ (\leandecl{jacobiSym\_half\_gauss}{6158}), while Lagrange interpolation (\leandecl{lagrange\_interp\_pow}{5007}) expands $\bar{u}_m^i = \sum_{r = 0}^n (V D)_{i, r} g(\bar{u}_m)/(\bar{u}_m - u_r)$ and $u_m^j = \sum_{l = 0}^n (\bar{V}\bar{D})_{j, l} \bar{g}(u_m)/(u_m - \bar{u}_l)$ alongside $u_m^i = \sum_{r = 0}^n (V D)_{i, r} d_r^{-1} \delta_{r, m}$ and $\bar{u}_m^j = \sum_{l = 0}^n (\bar{V}\bar{D})_{j, l} \bar{d}_l^{-1} \delta_{l, m}$.
+
+For $c = j - i$, expanding $\chi(i - j) = \lambda \tau_2^{-1} \sum_{m = 1}^n \chi(m)(\bar{u}_m^i u_m^j + \lambda u_m^i \bar{u}_m^j)$ and applying Lemma~\ref{lem:recip} together with $\tau_2^{-1} p = \lambda \tau_2$ and $V = V^\tr$ gives the border entries of $\alpha_1 U$ immediately, and for $r, s \ge 1$ gives
+\[
+  -\lambda \alpha_1 \left(\frac{x_s^2 - 1}{x_s(1 - x_r^2 x_s^2)} + \lambda \frac{x_r^2 - 1}{x_r(1 - x_r^2 x_s^2)}\right)
+  = \alpha_1 \frac{x_r^{-1} + \lambda x_s^{-1}}{1 + \lambda x_r x_s} = \alpha_1 U_{r, s}
+\]
+(checked directly for $\lambda = \pm 1$ via $1 - x_r^2 x_s^2 = (1 - \lambda x_r x_s)(1 + \lambda x_r x_s)$). For $c = i + j$, expanding $\chi(i + j) = \tau_2^{-1} \sum_{m = 1}^n \chi(m)(u_m^i u_m^j + \lambda \bar{u}_m^i \bar{u}_m^j)$ and applying Lemma~\ref{lem:recip} and $\tau_2^{-1} p = -\beta$ gives $\beta U^+_{k, l}$ for all $(k, l) \ne (0, 0)$. The two identities in~\eqref{eq:kernels} follow by direct substitution of $u_r = x_r^2$ and $U^+_{0, l} = -\lambda \chi(l) u_l$, $u_k^{-1} = \bar{u}_k$, $\bar{u}_l = u_l^{-1}$.
+\end{proof}
+
+\begin{lemma}[{First-row-ones reduction and solver; \leandecl{det\_firstRowOnes\_factor}{6820}, \leandecl{firstRowOnes\_solve}{7978}}]\label{lem:firstrow}
+Let $u_0, \dots, u_n \in \C^\times$ and $u_{R, 0}, \dots, u_{R, n} \in \C$ be pairwise distinct with $u_0 = u_{R, 0} = 1$ and $V = V^\tr$, $V_R = V_R^\tr$, and let $W, M \in M_{n + 1}(\C)$ satisfy $M_{0, j} = 1$ and $M_{i, j} = ((V D) W (D_R V_R^\tr))_{i, j}$ for $1 \le i \le n$.
+\begin{enumerate}
+  \item $\det M = \det(V D) \det(D_R V_R^\tr) \cdot d_{R, 0}^{-1} (-1)^n \bigl(\prod_{k = 0}^n u_k\bigr) \det[W_{r, s} - u_r^{-1} W_{0, s}]_{1 \le r, s \le n}$.
+  \item If $q \in \C^n$ and $r = (r_0, \dots, r_n)^\tr \in \C^{n + 1}$ satisfy $\sum_{s = 1}^n (W_{k, s} - u_k^{-1} W_{0, s}) q_s = r_k - u_k^{-1} r_0$ for $1 \le k \le n$, then $y := L^{\inv}_R (0, q)^\tr$ satisfies $(M y)_0 = 0$ and $(M y)_i = ((V D) r)_i$ for $1 \le i \le n$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Since $u_{R, 0} = 1$, row~$0$ of $D_R V_R^\tr$ is $d_{R, 0}(1, \dots, 1)$, so factoring out $D_R V_R^\tr$ on the right and expanding along row~$0$ gives $\det M = d_{R, 0}^{-1} \det(D_R V_R^\tr) \det[((V D) W)_{i, s}]_{1 \le i, s \le n}$. Let $E_1 \in M_{n + 1}(\C)$ be unitriangular with $(E_1)_{r, 0} = u_r^{-1}$ ($r \ge 1$). Column~$0$ of $(V D) E_1$ equals $\sum_{k = 0}^n u_k^{i - 1} d_k$, which vanishes for $1 \le i \le n$ and equals $(-1)^n (\prod_{k = 0}^n u_k)^{-1}$ at $i = 0$ (by $L^{\inv}_{k, 0}$), so $\det[(V D)_{i, r}]_{1 \le i, r \le n} = (-1)^n (\prod_k u_k) \det(V D)$ and inserting $E_1 E_1^{-1}$ between $V D$ and $W$ yields~(1).
+
+(2) We have $D_R V_R^\tr y = \tilde{q} := (0, q)^\tr$, so $0 = \tilde{q}_0 = d_{R, 0} (M y)_0$ gives $(M y)_0 = 0$. With $c := (W \tilde{q})_0 - r_0$, we have $(W \tilde{q})_k = r_k + c u_k^{-1}$ for all $0 \le k \le n$, and $\sum_{k = 0}^n (V D)_{i, k} u_k^{-1} = 0$ for $1 \le i \le n$ gives $(M y)_i = ((V D) r)_i$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:parent}]
+Following \leandecl{mpMat\_det\_eq}{6969} and \leandecl{mppMat\_det\_eq}{7551}, split $\{1, \dots, n\} = I_1 \sqcup I_{-1}$ with $I_\varepsilon := \{k : \chi(k) = \varepsilon\}$ and $n_\pm := |I_{\pm 1}|$ ($n_+ + n_- = n$). When $p \equiv 1 \pmod{4}$, the map $a \mapsto p - a$ preserves $\chi$ and gives $n_+ = n_-$ (\leandecl{card\_qr\_eq\_card\_nqr\_half}{626}), so $|I_\varepsilon| = |I_{-\lambda\varepsilon}|$ holds for every odd prime~$p$. By Lemma~\ref{lem:units}(1), $\det(V D) \pi_1^{n(n + 1)/2}$, $\det(\bar{D}\bar{V}^\tr) \pi_1^{n(n + 1)/2}$, $d_0^{-1}/\pi_1^n$, $\bar{d}_0^{-1}/\pi_1^n$, $\alpha_1/\pi_1^n$, and $\beta/\pi_1^n$ all belong to~$\cU$.
+
+For $M_p$, apply Lemma~\ref{lem:firstrow}(1) with $W = \alpha_1 U$ and $u_R = u$ (Theorem~\ref{thm:factor}). Rewriting $(1 + \lambda x_r x_s)^{-1} = x_r^{-1}/(x_r^{-1} - (-\lambda x_s))$ in~\eqref{eq:kernels} and evaluating by~\eqref{eq:cauchy}, count $\pi_1$-exponents via Lemma~\ref{lem:units}(1): $\prod_{r = 1}^n (1 - u_r^{-1})$ gives~$n$; the numerator pairs with $\chi(r) = \chi(r')$ give $2\bigl(\binom{n_+}{2} + \binom{n_-}{2}\bigr) = n_+^2 + n_-^2 - n$ (pairs with $\chi(r) \ne \chi(r')$ lie in $\cU$); and the denominator pairs with $\chi(r)\chi(s) = -\lambda$ give $n_+^2 + n_-^2$ if $\lambda = -1$ and $2 n_+ n_-$ if $\lambda = 1$ (since $2 \le r + s \le p - 1$). The net exponent is $0$ for $\lambda = -1$ and $(n_+ - n_-)^2 = 0$ for $\lambda = 1$, and $(\pi_1^{n(n + 1)/2})^2 \pi_1^{-n} \pi_1^{-n^2} = 1$, so $\det M_p \in \Z \cap \cU = \{\pm 1\}$ (Lemma~\ref{lem:units}(2)). Since $\det M_p \equiv \delta_p \pmod{p}$ (Proposition~\ref{prop:modp}(2)) and $p > 2$, $\det M_p = \delta_p$.
+
+For $M_p^+$, apply Lemma~\ref{lem:firstrow}(1) with $W = \beta U^+$ and $u_R = \bar{u}$. In~\eqref{eq:kernels}, reindexing rows of $Q_{k, l} := (\lambda\chi(l) - \chi(k))/(\bar{u}_l - u_k)$ by $I_1 \sqcup I_{-1}$ and columns by $I_{-\lambda} \sqcup I_\lambda$ decomposes $Q$ into two square Cauchy blocks $C_1$ (scaled by $-2$, size $m_1 = |I_1|$) and $C_2$ (scaled by $+2$, size $m_2 = |I_{-1}|$). By~\eqref{eq:cauchy}, $(\det C_j) \pi_1^{m_j} \in \cU$ (as $m_j^2 - 2\binom{m_j}{2} = m_j$), so $(\det Q / 2^n) \pi_1^n \in \cU$; the factor $\pi_1^n$ cancels $\prod_{k = 1}^n (\bar{u}_k - 1)$, yielding $\det M_p^+ / 2^n \in \cU$ and hence $\det M_p^+ = \pm 2^n$ (Lemma~\ref{lem:units}(2)). By Proposition~\ref{prop:modp}(2) and $p \nmid 2^{n + 1}$, $\det M_p^+ = 2^n \delta_p$.
+\end{proof}
+
+\section{Newton--Laurent Moments and Proof of Conjecture~1}\label{sec:conj1}
+
+\begin{proposition}[{Laurent moments and Cauchy solutions; \leandecl{phi\_partial\_fraction\_and\_moments}{5290}}]\label{prop:laurent}
+Let $\lambda \in \{\pm 1\}$ and $x_1, \dots, x_n \in \C^\times$ be pairwise distinct with $1 + \lambda x_r x_s \ne 0$ for all $r, s$. Put $L := \lambda^n \prod_{k = 1}^n x_k$, $g_0 := (-1)^n \prod_{k = 1}^n x_k$, $A_s := \bigl(\prod_{k = 1}^n (1 + \lambda x_k x_s)\bigr) \prod_{t \ne s} (x_s - x_t)^{-1}$, $c_m := \sum_{s = 1}^n A_s x_s^m$, and
+\[
+  p_1 := \sum_{k = 1}^n (x_k + \lambda x_k^{-1}), \;
+  p_2 := \sum_{k = 1}^n (x_k^2 - x_k^{-2}), \;
+  p_3 := \sum_{k = 1}^n (x_k^3 + \lambda x_k^{-3}), \;
+  u_1 := \lambda p_1, \;
+  u_2 := \frac{u_1^2 - p_2}{2}.
+\]
+\begin{enumerate}
+  \item With $t^{(0)}_s := -g_0 A_s x_s^{-1}$ and $t^{(2)}_s := g_0 A_s(-x_s^{-3} + u_1 x_s^{-2} + (u_2 - u_1^2) x_s^{-1})$, one has $\sum_{s = 1}^n t^{(0)}_s / (1 + \lambda x_r x_s) = 1$ and $\sum_{s = 1}^n t^{(2)}_s / (1 + \lambda x_r x_s) = x_r^2$ for all $1 \le r \le n$.
+  \item $c_{-1} = L - g_0^{-1}$, $c_{-2} = -u_1 g_0^{-1}$, $c_0 = L p_1$, $c_1 = \frac{L}{2}(p_1^2 + p_2)$, and $c_2 = \frac{L}{6}(p_1^3 + 3 p_1 p_2 + 2 p_3)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+By~\eqref{eq:pfrac}, $\Phi(T) := \prod_{k = 1}^n (1 + \lambda x_k T) / \prod_{k = 1}^n (T - x_k) = L + \sum_{s = 1}^n A_s / (T - x_s)$. Clearing $Q(T) = \prod_k (T - x_k)$ and applying Newton's identities (\leandecl{newton\_coeffs\_one\_add}{5260}) for the coefficients of $1, T, T^2$ in $\prod_k (1 + \lambda x_k T) = L Q(T) + \sum_s A_s \prod_{k \ne s} (T - x_k)$ gives $c_{-1} = L - g_0^{-1}$, $c_{-2} = -u_1 g_0^{-1}$, and $c_{-3} = -u_2 g_0^{-1}$. Similarly, setting $T = U^{-1}$, multiplying by $U^n$ to get $L \prod_k (1 + \lambda x_k^{-1} U) = L \prod_k (1 - x_k U) + U \sum_s A_s \prod_{k \ne s} (1 - x_k U)$, and matching $U^1, U^2, U^3$ gives $c_0, c_1, c_2$. Finally, put $T_r := -\lambda x_r^{-1}$, so $\Phi(T_r) = 0$ and $(T_r - x_s)^{-1} + x_s^{-1} = x_s^{-1}/(1 + \lambda x_r x_s)$; thus $0 = L - c_{-1} + \sum_s A_s x_s^{-1}/(1 + \lambda x_r x_s)$ yields the $t^{(0)}$ identity, and iterating $x_s^{-(j + 1)}/(1 + \lambda x_r x_s) = -\lambda x_r x_s^{-j}/(1 + \lambda x_r x_s) + x_s^{-(j + 1)}$ for $j = 1, 2$ evaluates the $x_s^{-2}$ and $x_s^{-3}$ sums as $-\lambda x_r + u_1$ and $x_r^2 - \lambda u_1 x_r + u_2$, whose combination gives~$x_r^2$.
+\end{proof}
+
+\begin{proof}[{Proof of Theorem~\ref{thm:conj1}}]
+Following \leandecl{conj1\_eq\_neg\_floor\_mul\_delta}{8057}, apply Proposition~\ref{prop:laurent} to $\lambda = (-1)^n$ and $x_k = \chi(k) \zeta^k$ ($1 \le k \le n$, $p = 2n + 1 \ge 5$). Here $g_0 = L$ with $L^2 = \prod_{k = 1}^n \zeta^{2k} = \zeta^{n(n + 1)}$, and pairing $a = k$ with $a = p - k$ in $\chi(2m + 1) \tau = \sum_{a = 1}^{p - 1} \chi(a) \zeta^{(2m + 1) a}$ yields $p_1 = \tau$ and $p_3 = \chi(3) \tau$, so $p_1^2 = \lambda p$ and $p_1 p_3 = \chi(3) \lambda p$.
+
+Put $q^{(\nu)}_s := \lambda \alpha_1^{-1} x_s t^{(\nu)}_s$ and $y^{(\nu)} := L^{\inv} (0, q^{(\nu)})^\tr$ ($\nu \in \{0, 2\}$), $S_1 := \sum_{k = 0}^n u_k$, and $y^{(1)} := y^{(2)} - (S_1 - 1) y^{(0)}$. By~\eqref{eq:kernels}, Proposition~\ref{prop:laurent}(1), Lemma~\ref{lem:firstrow}(2) (with $r_k = 1$ and $r_k = u_k - 1$), and the last two columns of $L^{\inv}$, we get $M_p y^{(0)} = e_n$ and $M_p y^{(1)} = e_{n - 1}$. Right-multiplying $M_p$ by the unit-upper-left block matrix with final two columns $y^{(1)}, y^{(0)}$ gives $a(n) = \det A_n = (\det M_p) \Delta$, where $\Delta := y^{(1)}_{n - 1} y^{(0)}_n - y^{(1)}_n y^{(0)}_{n - 1}$. Using $L^{\inv}_{s, n} = 1$ and $L^{\inv}_{s, n - 1} = x_s^2 - S_1$, both $S_1$ shifts and the $(u_2 - u_1^2)$ terms cancel; with $\sigma := \lambda \alpha_1^{-1} L$ (satisfying $\sigma^2 = (\tau_2^2 L^2)^{-1} = (\lambda p L^2)^{-1}$), $-c_{-2} + u_1 c_{-1} = u_1 L$, and $u_1 = \lambda p_1$, the $p_2$ terms also cancel identically in Proposition~\ref{prop:laurent}(2):
+\[
+  \Delta = \sigma^2\bigl(c_0^2 - u_1 c_1 c_0 + u_1 L c_2\bigr)
+  = \frac{1}{\lambda p}\left(p_1^2 - \frac{\lambda(p_1^2)^2}{3} + \frac{\lambda p_1 p_3}{3}\right)
+  = 1 - \frac{p}{3} + \frac{\lambda \chi(3)}{3}.
+\]
+By quadratic reciprocity (\leandecl{jacobiSym\_three\_mul\_neg\_one}{534}), $\lambda \chi(3) = \tleg{p}{3}$, which gives $\Delta = -(p - 4)/3 = -\lfloor(p - 2)/3\rfloor$ for $p \equiv 1 \pmod{3}$ and $\Delta = -(p - 2)/3 = -\lfloor(p - 2)/3\rfloor$ for $p \equiv 2 \pmod{3}$. Since $\det M_p = \delta_p$ (Theorem~\ref{thm:parent}) and $h(-p)$ is odd for $p \equiv 3 \pmod{4}$ (Proposition~\ref{prop:dirichlet}), $-\delta_p$ matches the stated sign (\leandecl{neg\_deltaP\_eq}{9000}).
+\end{proof}
+
+\section{Two-Block Cauchy Residues and Proofs of Theorems~\ref{thm:conj2} and~\ref{thm:detT}}\label{sec:conj2}
+
+Keep $p > 3$ prime, $n = (p - 1)/2 \ge 2$, $\lambda = (-1)^n$, $\beta = -\lambda \tau_2$, and $I_\varepsilon = \{1 \le k \le n : \chi(k) = \varepsilon\}$ with $|I_\varepsilon| = |I_{-\lambda\varepsilon}|$. For $1 \le l \le n$, set
+\[
+  R_l := \frac{\prod_{k \in I_{-\lambda\chi(l)}} (\bar{u}_l - u_k)}{\prod_{l' \in I_{\chi(l)} \setminus \{l\}} (\bar{u}_l - \bar{u}_{l'})},
+  \qquad
+  q_l := \frac{-\lambda\chi(l)}{2\beta} R_l,
+  \qquad
+  w := \bar{L}^{\inv} (0, q_1, \dots, q_n)^\tr \in \C^{n + 1}.
+\]
+
+\begin{proof}[{Proof of Theorems~\ref{thm:conj2} and~\ref{thm:detT} \textup{(}\leandecl{conj2\_detT\_and\_detS}{8452}\textup{)}}]
+Applying~\eqref{eq:pfrac} to the equal-sized sets $\{u_k : k \in I_\varepsilon\}$ and $\{\bar{u}_l : l \in I_{-\lambda\varepsilon}\}$ for each $\varepsilon \in \{\pm 1\}$ gives: (i) $\sum_{l \in I_{-\lambda\varepsilon}} R_l / (\bar{u}_l - u_k) = 1$ for $k \in I_\varepsilon$ (at $T = u_k$); (ii) $\sum_{l \in I_{-\lambda\varepsilon}} R_l = \sum_{l \in I_{-\lambda\varepsilon}} \bar{u}_l - \sum_{k \in I_\varepsilon} u_k$; and (iii) $\sum_{l \in I_{-\lambda\varepsilon}} R_l \bar{u}_l^{-1} = 1 - \Pi_\varepsilon$ (at $T = 0$), where $\Pi_\varepsilon := \bigl(\prod_{k \in I_\varepsilon} u_k\bigr)\bigl(\prod_{l \in I_{-\lambda\varepsilon}} \bar{u}_l^{-1}\bigr) = \zeta^{2 E_\varepsilon}$ with $E_\varepsilon := \sum_{k \in I_\varepsilon} k + \sum_{l \in I_{-\lambda\varepsilon}} l$.
+
+First, for $1 \le k \le n$ with $\varepsilon = \chi(k)$, $\lambda\chi(l) - \varepsilon$ vanishes off $I_{-\lambda\varepsilon}$ and equals $-2\varepsilon$ on $I_{-\lambda\varepsilon}$ (where $q_l = \frac{\varepsilon}{2\beta} R_l$), so~\eqref{eq:kernels} and~(i) give $\sum_{l = 1}^n \beta(U^+_{k, l} - u_k^{-1} U^+_{0, l}) q_l = 1 - u_k^{-1}$. Lemma~\ref{lem:firstrow}(2) (with $r_k = 1$) gives $M_p^+ w = e_n$. Second, since $\bar{L}^{\inv}_{l, n} = 1$, (ii) and the half-Gauss sum at $c = 1$ give
+\[
+  w_n = \frac{1}{2\beta}\left(\sum_{l \in I_{-\lambda}} R_l - \sum_{l \in I_\lambda} R_l\right)
+  = -\frac{1}{2\beta} \sum_{k = 1}^n \chi(k)(u_k + \lambda \bar{u}_k)
+  = -\frac{\tau_2}{2(-\lambda \tau_2)} = \frac{\lambda}{2}.
+\]
+Third, since $\bar{L}^{\inv}_{l, 0} = (-1)^n \bigl(\prod_{t = 0}^n \bar{u}_t\bigr) \bar{u}_l^{-1}$, (iii) expresses $w_0$ as a multiple of $\Pi_{-1} - \Pi_1$. Now $E_1 - E_{-1} = 0$ if $\lambda = 1$, while if $\lambda = -1$ then $E_1 - E_{-1} = 2 \sum_{r = 1}^n r \chi(r)$, and splitting $\{1, \dots, p - 1\} = \{2r\} \sqcup \{p - 2r\}$ yields $\sum_{a = 1}^{p - 1} a \chi(a) = 4\chi(2) \sum_{r = 1}^n r \chi(r) - p \chi(2) \sum_{r = 1}^n \chi(r)$, so $p \mid \sum_{a = 1}^{p - 1} a \chi(a)$ (Proposition~\ref{prop:dirichlet}) implies $p \mid \sum_{r = 1}^n r \chi(r)$ (\leandecl{sum\_qr\_sub\_sum\_nqr\_dvd}{4163}). Hence $\Pi_1 = \Pi_{-1}$ and $w_0 = 0$.
+
+Because $T(p)$ is the leading $n \times n$ submatrix of $M_p^+$, $M_p^+ w = e_n$, and $\det M_p^+ = 2^n \delta_p$ (Theorem~\ref{thm:parent}), block elimination gives $\det T(p) = (\det M_p^+) w_n = 2^{n - 1} \lambda \delta_p = -2^{(p - 3)/2}(-\lambda \delta_p)$. Next set $x^{(1)}_j := \lambda w_{n - j}$ ($0 \le j \le n$), so $x^{(1)}_0 = \lambda w_n = 1/2$ and $x^{(1)}_n = \lambda w_0 = 0$. Using $\chi(i + n - k) = \chi(p - ((n + 1 - i) + k)) = \lambda \chi((n + 1 - i) + k)$ for $1 \le i \le n$, we obtain $(M_p^+ x^{(1)})_0 = \lambda (M_p^+ w)_0 = 0$ and $(M_p^+ x^{(1)})_i = (M_p^+ w)_{n + 1 - i} = \delta_{i, 1}$, so $v := (x^{(1)}_0, \dots, x^{(1)}_{n - 1})^\tr$ satisfies $T(p) v = e_1$ with $v_0 = 1/2$. Replacing column~$0$ of $I_n$ by $v$ (determinant $1/2$) turns column~$0$ of $T(p)$ into $e_1$; cofactor expansion at $(1, 0)$ yields $\frac{1}{2} \det T(p) = -\det S(p)$, since deleting row~$1$ and column~$0$ of $T(p)$ leaves $S(p)$. Thus $\det T(p) = -2 \det S(p)$ and $\det S(p) = 2^{(p - 5)/2}(-\lambda \delta_p)$, and $-\lambda \delta_p$ equals $(-1)^{(p + 3)/4}$ for $p \equiv 1 \pmod{4}$ and $(-1)^{(h(-p) - 1)/2}$ for $p \equiv 3 \pmod{4}$ (\leandecl{neg\_lam\_mul\_deltaP\_eq}{9015}).
+\end{proof}
+
+\section{Numerical Values and Lean 4 Formalization}\label{sec:lean}
+
+Table~\ref{tab:primes} lists all invariants and determinants of Theorems~\ref{thm:conj1}--\ref{thm:parent} for the thirteen odd primes $5 \le p \le 47$, illustrating the class-number sign transitions at $p = 23, 31$ ($h(-p) = 3$, $\delta_p = -1$) and $p = 47$ ($h(-47) = 5$, $\delta_{47} = +1$).
+
+\begin{table}[ht]
+\centering
+\caption{Values of $h(-p)$, $\det M_p$, $\det M_p^+$, $a(n)$, $\det S(p)$, and $\det T(p)$ for $5 \le p \le 47$.}\label{tab:primes}
+\small
+\begin{tabular}{@{}rrrrrrrrr@{}}
+\toprule
+$p$ & $n$ & $p \bmod 4$ & $h(-p)$ & $\delta_p = \det M_p$ & $\det M_p^+$ & $a(n)$ & $\det S(p)$ & $\det T(p)$ \\
+\midrule
+$5$ & $2$ & $1$ & --- & $-1$ & $-4$ & $+1$ & $+1$ & $-2$ \\
+$7$ & $3$ & $3$ & $1$ & $+1$ & $+8$ & $-1$ & $+2$ & $-4$ \\
+$11$ & $5$ & $3$ & $1$ & $+1$ & $+32$ & $-3$ & $+8$ & $-16$ \\
+$13$ & $6$ & $1$ & --- & $-1$ & $-64$ & $+3$ & $+16$ & $-32$ \\
+$17$ & $8$ & $1$ & --- & $+1$ & $+256$ & $-5$ & $-64$ & $+128$ \\
+$19$ & $9$ & $3$ & $1$ & $+1$ & $+512$ & $-5$ & $+128$ & $-256$ \\
+$23$ & $11$ & $3$ & $3$ & $-1$ & $-2048$ & $+7$ & $-512$ & $+1024$ \\
+$29$ & $14$ & $1$ & --- & $-1$ & $-16384$ & $+9$ & $+4096$ & $-8192$ \\
+$31$ & $15$ & $3$ & $3$ & $-1$ & $-32768$ & $+9$ & $-8192$ & $+16384$ \\
+$37$ & $18$ & $1$ & --- & $-1$ & $-262144$ & $+11$ & $+65536$ & $-131072$ \\
+$41$ & $20$ & $1$ & --- & $+1$ & $+1048576$ & $-13$ & $-262144$ & $+524288$ \\
+$43$ & $21$ & $3$ & $1$ & $+1$ & $+2097152$ & $-13$ & $+524288$ & $-1048576$ \\
+$47$ & $23$ & $3$ & $5$ & $+1$ & $+8388608$ & $-15$ & $+2097152$ & $-4194304$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All proofs in Sections~\ref{sec:arith}--\ref{sec:conj2} are formalized from first principles in Lean~4 (\texttt{v4.35.0-rc2}) in \texttt{OeisA372409.lean} (9,217 lines, 172 declarations in namespace \texttt{OeisA372409}; Table~\ref{tab:lean}) over eight fine-grained Mathlib imports, with zero incomplete proofs, zero custom axioms, and zero kernel reflection tactics; every exported theorem depends solely on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+
+\begin{table}[ht]
+\centering
+\caption{Structure of \texttt{OeisA372409.lean} (9,217 lines, 172 declarations).}\label{tab:lean}
+\small
+\begin{tabular}{@{}lrrp{7.1cm}@{}}
+\toprule
+Component & Lines & Decls & Contents \\
+\midrule
+Units and Gauss sum & 43--1543 & 51 & $\zeta$, Lemma~\ref{lem:units}, $\tau^2 = \lambda p$, $\tau = i\sqrt{p}$ for $p \equiv 3 \pmod{4}$ \\
+Dirichlet and Mordell & 1544--4356 & 45 & Gauss BQF reduction, Proposition~\ref{prop:dirichlet} and~(1) of~\ref{prop:modp} \\
+Mod-$p$ determinants & 4357--4833 & 10 & Power determinant, Proposition~\ref{prop:modp}(2), $\delta_p$, parity of $h(-p)$ \\
+Cauchy and moments & 4834--5800 & 22 & $L^{\inv}$, \eqref{eq:pfrac}--\eqref{eq:cauchy}, Newton--Laurent Proposition~\ref{prop:laurent} \\
+Parent determinants & 5801--7974 & 26 & Lemma~\ref{lem:recip}, Theorem~\ref{thm:factor}, Lemma~\ref{lem:firstrow}(1), Theorem~\ref{thm:parent} \\
+Conjecture~1 & 7975--8449 & 2 & Lemma~\ref{lem:firstrow}(2) and $2 \times 2$ minor evaluation of $a(n)$ \\
+Conjecture~2 & 8450--9031 & 3 & Two-block residues, $\det T(p) = -2 \det S(p)$, sign identities \\
+Exported interface & 9032--9217 & 13 & Public definitions, Theorems~\ref{thm:conj1}--\ref{thm:parent}, axiom checks \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{99}
+\raggedright
+
+\bibitem{Chapman2004}
+R.~Chapman, \emph{Determinants of Legendre symbol matrices}, Acta Arith.\ \textbf{115} (2004), no.~3, 231--244, \texttt{doi:10.4064/aa115-3-4}.
+
+\bibitem{Dirichlet1839}
+P.~G.~L.~Dirichlet, \emph{Recherches sur diverses applications de l'analyse infinit\'esimale \`a la th\'eorie des nombres}, J.\ Reine Angew.\ Math.\ \textbf{19} (1839), 324--369, \texttt{doi:10.1515/crll.1839.19.324}.
+
+\bibitem{IrelandRosen1990}
+K.~Ireland and M.~Rosen, \emph{A Classical Introduction to Modern Number Theory}, 2nd ed., Graduate Texts in Mathematics, vol.~84, Springer-Verlag, New York, 1990, \texttt{doi:10.1007/978-1-4757-2103-4}.
+
+\bibitem{Liu2026}
+H.~Liu, \emph{Two Legendre-symbol determinants of Sun and Bernoulli numbers}, Found.\ Comput.\ Number Theory \textbf{4} (2026), 90--100, \texttt{doi:10.3934/fcnt.2026028}.
+
+\bibitem{Mordell1961}
+L.~J.~Mordell, \emph{The congruence $((p - 1)/2)\text{!} \equiv \pm 1 \pmod{p}$}, Amer.\ Math.\ Monthly \textbf{68} (1961), no.~2, 145--146, \texttt{doi:10.2307/2312481}.
+
+\bibitem{RenSun2025}
+C.-K.~Ren and Z.-W.~Sun, \emph{Evaluation of a determinant involving Legendre symbols}, preprint (2025), \texttt{arXiv:2507.18589}.
+
+\bibitem{Sun2019}
+Z.-W.~Sun, \emph{On some determinants with Legendre symbol entries}, Finite Fields Appl.\ \textbf{56} (2019), 285--307, \texttt{doi:10.1016/j.ffa.2018.12.004}.
+
+\bibitem{Sun2024Survey}
+Z.-W.~Sun, \emph{Problems and results on determinants involving Legendre symbols}, preprint (2024), \texttt{arXiv:2405.03626}.
+
+\bibitem{SunA372385}
+Z.-W.~Sun, \emph{Sequence A372385}, The On-Line Encyclopedia of Integer Sequences (2024), \url{https://oeis.org/A372385}.
+
+\bibitem{SunA372409}
+Z.-W.~Sun, \emph{Sequence A372409: Determinant of the matrix obtained from $[\mathrm{Jacobi}(i - j, 2n + 1)]_{0 < i, j < n}$ by replacing all the entries in the first row by~$1$}, The On-Line Encyclopedia of Integer Sequences (April~29, 2024), \url{https://oeis.org/A372409}.
+
+\bibitem{Vsemirnov2012}
+M.~Vsemirnov, \emph{On the evaluation of R.~Chapman's ``evil determinant''}, Linear Algebra Appl.\ \textbf{436} (2012), no.~11, 4101--4106, \texttt{doi:10.1016/j.laa.2011.08.039}.
+
+\bibitem{Vsemirnov2013}
+M.~Vsemirnov, \emph{On R.~Chapman's ``evil determinant'': case $p \equiv 1 \pmod{4}$}, Acta Arith.\ \textbf{159} (2013), no.~4, 331--344, \texttt{doi:10.4064/aa159-4-3}.
+
+\bibitem{WangWu2022}
+L.-Y.~Wang and H.-L.~Wu, \emph{On certain determinants involving Legendre symbols}, Ramanujan J.\ \textbf{58} (2022), no.~1, 43--56, \texttt{doi:10.1007/s11139-021-00472-1}.
+
+\bibitem{WangWu2025}
+L.-Y.~Wang and H.-L.~Wu, \emph{On the cyclotomic field $\Q(e^{2\pi\mathbf{i}/p})$ and Zhi-Wei Sun's conjecture on $\det M_p$}, Finite Fields Appl.\ \textbf{101} (2025), Paper No.~102533, \texttt{doi:10.1016/j.ffa.2024.102533}.
+
+\bibitem{WWN2026}
+L.-Y.~Wang, H.-L.~Wu, and H.-X.~Ni, \emph{On a generalization of R.~Chapman's ``evil determinant''}, Rev.\ R.\ Acad.\ Cienc.\ Exactas F\'is.\ Nat.\ Ser.\ A Mat.\ RACSAM \textbf{120} (2026), no.~2, Paper No.~43, \texttt{doi:10.1007/s13398-026-01832-6}.
+
+\bibitem{YYZ2026}
+Y.~Yang, G.~Yang, and Y.~Zhang, \emph{A proof of a conjecture of Zhi-Wei Sun on a truncated Legendre-symbol determinant}, preprint (2026), \texttt{arXiv:2606.22548}.
+
+\end{thebibliography}
+
+\end{document}

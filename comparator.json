@@ -1,0 +1,19 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "OeisA372409.oeis_a372409",
+    "OeisA372409.a_prime",
+    "OeisA372409.detS_prime",
+    "OeisA372409.detT_eq_neg_two_mul_detS",
+    "OeisA372409.detT_prime",
+    "OeisA372409.detMp_prime",
+    "OeisA372409.detMpPlus_prime"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

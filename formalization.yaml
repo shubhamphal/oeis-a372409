@@ -1,0 +1,163 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Truncated First-Row-Ones Legendre Determinants and Two Conjectures of Zhi-Wei Sun (OEIS A372409)"
+  description: >-
+    Complete, self-contained Lean 4 resolution of both conjectures of Zhi-Wei
+    Sun on OEIS sequence A372409 (proposed April 29, 2024), together with the
+    universal relation det T(p) = -2 * det S(p) (correcting a missing factor of
+    2 printed alongside Conjecture 2), unified self-contained proofs of the
+    parent evaluations det M_p and det M_p^+ of Wang and Wu (2022, 2025), and
+    first-principles formalizations of Gauss binary quadratic form reduction,
+    Dirichlet's class number formula, the Gauss-sum sign, and Mordell's
+    congruence, accompanied by an AMS LaTeX paper in paper/oeis_a372409.tex.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.NT", "math.CO"]
+  msc2020: ["11C20", "15A15", "11A15", "11R18", "11R29"]
+
+sources:
+  - title: "Truncated First-Row-Ones Legendre Determinants and Two Conjectures of Zhi-Wei Sun"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/oeis_a372409.tex"
+    relationship: "other"
+    note: "Original unconditional proof of Zhi-Wei Sun's Conjectures 1 and 2 on OEIS A372409 and the exact relation det T(p) = -2 * det S(p) for all primes p > 3 via unified cyclotomic Vandermonde-Cauchy factorizations, Newton-Laurent rational moments, two-block Cauchy partial fractions, and antipodal column reversal, together with unified self-contained proofs of det M_p and det M_p^+ and first-principles Dirichlet and Mordell theorems, formalized in OeisA372409.lean with AMS paper paper/oeis_a372409.{tex,pdf}."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Sequence A372409: Determinant of the matrix obtained from [Jacobi(i-j, 2*n+1)]_{0<i,j<n} by replacing all the entries in the first row by 1"
+    authors:
+      - "Zhi-Wei Sun"
+    type: "website"
+    location: "https://oeis.org/A372409"
+    relationship: "background"
+    note: "Source OEIS entry A372409 (proposed April 29, 2024), posing Conjecture 1 on a(n) for prime p = 2*n + 1 > 3 and Conjecture 2 on det S(p) and det T(p) for prime p > 3."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "On some determinants with Legendre symbol entries"
+    authors:
+      - "Zhi-Wei Sun"
+    type: "paper"
+    location: "Finite Fields and Their Applications 56 (2019), 285-307"
+    relationship: "background"
+    note: "Introduces the parent first-row-ones Legendre matrices M_p and M_p^+ in Conjecture 4.6(i)-(ii) (doi:10.1016/j.ffa.2018.12.004)."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "On certain determinants involving Legendre symbols"
+    authors:
+      - "Li-Yuan Wang"
+      - "Hai-Liang Wu"
+    type: "paper"
+    location: "The Ramanujan Journal 58 (2022), no. 1, 43-56"
+    relationship: "background"
+    note: "Proves det M_p^+ = 2^((p - 1)/2) * delta_p in Theorem 1.1 (doi:10.1007/s11139-021-00472-1), given a unified self-contained proof in detMpPlus_prime."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "On the cyclotomic field Q(e^(2*pi*i/p)) and Zhi-Wei Sun's conjecture on det M_p"
+    authors:
+      - "Li-Yuan Wang"
+      - "Hai-Liang Wu"
+    id: "arXiv:2401.05853"
+    type: "paper"
+    location: "Finite Fields and Their Applications 101 (2025), Paper No. 102533"
+    relationship: "background"
+    note: "Proves det M_p = delta_p in Theorem 1.1 (doi:10.1016/j.ffa.2024.102533), given a unified self-contained proof in detMp_prime."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete, self-contained proof over eight fine-grained Mathlib imports of:
+    (1) Zhi-Wei Sun's Conjecture 1 (a_prime) and Conjecture 2 (detS_prime) in
+    OEIS A372409, combined in oeis_a372409; (2) the universal relation
+    detT_eq_neg_two_mul_detS (det T(p) = -2 * det S(p)) and closed form
+    detT_prime for all primes p > 3; (3) self-contained unified evaluations
+    detMp_prime and detMpPlus_prime reproducing Wang and Wu (2022, 2025); and
+    (4) first-principles formalizations of Gauss binary quadratic form
+    reduction, Dirichlet's class number formula for prime p = 3 (mod 4), the
+    sign of the quadratic Gauss sum, and Mordell's congruence.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing mathematical proof discovery, Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 90 minutes end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from Zhi-Wei Sun's Conjectures 1 and 2 in OEIS A372409 (April 29, 2024); formalized directly over eight Mathlib imports without sorry, decide tactic, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents developed the unified cyclotomic Vandermonde-Cauchy factorizations, Newton-Laurent moment and two-block Cauchy evaluations, and first-principles Dirichlet/Mordell proofs, wrote OeisA372409.lean, and prepared paper/oeis_a372409.tex."
+
+fidelity:
+  divergences: >-
+    None for Conjecture 1 or the det S(p) evaluation of Conjecture 2: indices
+    are zero-based (leaving i - j unchanged for a(n) and T(p), and writing
+    (i + 1) + (j + 1) for S(p)), and classNum p counts reduced positive definite
+    binary quadratic forms (a, b, c) of fundamental discriminant b^2 - 4*a*c =
+    -p (matching h(-p) of Q(sqrt(-p)) for every prime p = 3 (mod 4), since
+    c <= p is automatic). The relation det S(p) = -det T(p) printed alongside
+    Conjecture 2 misses a factor of 2 (e.g. p = 5: det S(5) = 1, det T(5) = -2)
+    and is proved in its exact form det T(p) = -2 * det S(p) for all primes
+    p > 3 in detT_eq_neg_two_mul_detS and detT_prime.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all seven exported theorems (zero sorry, zero decide tactic or native_decide, zero maxHeartbeats overrides, depending solely on propext, Classical.choice, and Quot.sound), verbatim fidelity audit against OEIS A372409, exact numerical verification across all odd primes 5 <= p <= 53, and programmatic declaration-level alignment check against paper/oeis_a372409.tex."
+
+alignment:
+  namespace: "OeisA372409"
+  statements:
+    - source: "Theorems 1.1 and 1.2 (paper/oeis_a372409.tex); combined Conjectures 1 and 2 of Zhi-Wei Sun (OEIS A372409)"
+      lean: "OeisA372409.oeis_a372409"
+      module: "OeisA372409"
+      status: "proved"
+      note: "Proves both Sun's Conjecture 1 for a(n) (all n > 1 with 2*n + 1 prime) and Conjecture 2 for detS p (all primes p > 3)."
+    - source: "Theorem 1.1 (paper/oeis_a372409.tex); Conjecture 1 of Zhi-Wei Sun (OEIS A372409)"
+      lean: "OeisA372409.a_prime"
+      module: "OeisA372409"
+      status: "proved"
+      note: "Proves a n = ((p - 2)/3) * (-1)^((p + 3)/4) for p = 1 (mod 4) and ((p - 2)/3) * (-1)^((classNum p + 1)/2) for p = 3 (mod 4), whenever n > 1 and p = 2*n + 1 is prime."
+    - source: "Theorem 1.2 (paper/oeis_a372409.tex); Conjecture 2 of Zhi-Wei Sun (OEIS A372409)"
+      lean: "OeisA372409.detS_prime"
+      module: "OeisA372409"
+      status: "proved"
+      note: "Proves detS p = 2^((p - 5)/2) * (-1)^((p + 3)/4) for p = 1 (mod 4) and 2^((p - 5)/2) * (-1)^((classNum p - 1)/2) for p = 3 (mod 4), for every prime p > 3."
+    - source: "Theorem 1.3 (paper/oeis_a372409.tex); exact relation between det T(p) and det S(p)"
+      lean: "OeisA372409.detT_eq_neg_two_mul_detS"
+      module: "OeisA372409"
+      status: "proved"
+      note: "Proves detT p = -2 * detS p for every prime p > 3, correcting the missing factor of 2 in OEIS A372409."
+    - source: "Theorem 1.3 (paper/oeis_a372409.tex); closed form of det T(p)"
+      lean: "OeisA372409.detT_prime"
+      module: "OeisA372409"
+      status: "proved"
+      note: "Proves detT p = -2^((p - 3)/2) * s(p) for every prime p > 3."
+    - source: "Theorem 1.5 (paper/oeis_a372409.tex); unified proof of Wang and Wu (2025, Theorem 1.1)"
+      lean: "OeisA372409.detMp_prime"
+      module: "OeisA372409"
+      status: "proved"
+      note: "Proves detMp p = (-1)^((p - 1)/4) if p = 1 (mod 4) and (-1)^((classNum p - 1)/2) if p = 3 (mod 4), for every prime p > 3."
+    - source: "Theorem 1.5 (paper/oeis_a372409.tex); unified proof of Wang and Wu (2022, Theorem 1.1)"
+      lean: "OeisA372409.detMpPlus_prime"
+      module: "OeisA372409"
+      status: "proved"
+      note: "Proves detMpPlus p = 2^((p - 1)/2) * detMp p for every prime p > 3."
+
+acknowledgements: "Built with Lean 4 and Mathlib by the mathlib community. Sequence A372409 and Conjectures 1 and 2 proposed by Zhi-Wei Sun on the On-Line Encyclopedia of Integer Sequences (April 29, 2024)."
